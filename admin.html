@@ -1,30 +1,105 @@
 <!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Admin | Hallways SMP</title>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>Panel admin | Hallways SMP</title>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css"></head><body>
-<div class="dev">Serveur en développement · <a href="https://discord.gg/cmh3sZFDpM">Rejoindre le Discord</a></div><nav class="haut"><a href="index.html" class="marque" aria-label="Accueil"></a><div><a href="articles.html">Articles</a><a href="vote.html">Vote</a><a href="support.html">Support</a><a href="wiki.html">Wiki</a><a href="recrutement.html" aria-current=page>Recrutements</a></div><a class="connexion" href="admin.html">Connexion ›</a><button class="ip">Jouer</button></nav><main><h1>Espace admin</h1><form id="co"><label>Mot de passe<input type="password" name="password" required></label><button>Se connecter</button></form><p id="retour"></p>
-<div id="panneau" hidden><form id="nouvel"><h2>Nouvel article</h2><label>Titre<input name="titre" required></label><label>Image (facultative)<input type="file" name="image" accept="image/*"></label><p>Dans le texte : « ## » au début d’une ligne fait un titre, « - » fait une puce.</p><label>Texte<textarea name="contenu" rows="6" required></textarea></label><button>Publier</button></form><h2>Articles</h2><div id="liste-a"></div><h2>Candidatures</h2><div id="liste-c"></div><button id="sortir">Se déconnecter</button></div></main>
-<footer><div><a href="index.html" class="marque grand" aria-label="Accueil"></a></div>
-<div><h3>À propos</h3><p>Hallways SMP est un serveur Minecraft survie : équipes, caisses et économie.</p></div>
-<div><h3>Liens utiles</h3><a href="reglement.html">Règlement et sanctions</a><a href="cgu.html">Conditions d’utilisation</a><a href="confidentialite.html">Confidentialité</a><a href="recrutement.html">Recrutement</a></div>
-<div><h3>Nous rejoindre</h3><p>Java 1.21.4<br>91.197.6.16:26147</p></div>
-<div><h3>Rester en contact</h3><p><a href="https://discord.gg/cmh3sZFDpM">Rejoindre le Discord</a></p></div>
-<small>Site non affilié à Mojang ni à Microsoft.</small></footer>
-<p id="message" role="status"></p><script src="site.js"></script><script src="app.js"></script><script>
-const dire2=t=>$("#retour").textContent=t;
-function lister(type,liste,titre){
- $(type==="articles"?"#liste-a":"#liste-c").replaceChildren();
- liste.forEach(x=>{const d=el("details","",$(type==="articles"?"#liste-a":"#liste-c"));el("summary",titre(x),d);
-  for(const [k,v] of Object.entries(x))if(k!=="id")el("p",k+" : "+(v??""),d);
-  if(x.a_un_cv)el("a","Télécharger le CV",el("p","",d)).href="/api/data?a=cv&id="+x.id;
-  el("button","Supprimer",d).onclick=async()=>{if(confirm("Supprimer ?")){await api("supprimer",{type,id:x.id});ouvrir()}}})}
-async function ouvrir(){const d=await api("admin");$("#co").hidden=true;$("#panneau").hidden=false;dire2("");
- lister("articles",d.articles,x=>x.titre);lister("candidatures",d.candidatures,x=>x.poste+" : "+(x.prenom||"")+" "+(x.nom||"")+" ("+x.pseudo+")")}
-ouvrir().catch(c=>c===503&&dire2("Base de données non connectée."));
-$("#co").onsubmit=async e=>{e.preventDefault();try{await api("login",Object.fromEntries(new FormData(e.target)));e.target.reset();await ouvrir()}catch(c){dire2(c===401?"Mot de passe refusé.":c===429?"Trop d’essais, attends une heure.":"Connexion impossible.")}};
-$("#nouvel").onsubmit=async e=>{e.preventDefault();try{const d=Object.fromEntries(new FormData(e.target)),f=d.image;d.image="";
- if(f?.size){const i=await createImageBitmap(f),c=document.createElement("canvas"),k=Math.min(1,1280/i.width);c.width=i.width*k;c.height=i.height*k;c.getContext("2d").drawImage(i,0,0,c.width,c.height);d.image=c.toDataURL("image/jpeg",.85).split(",")[1]}
- await api("article",d);e.target.reset();await ouvrir()}catch{dire2("Publication impossible.")}};
-$("#sortir").onclick=async()=>{await api("logout");location.reload()};
+<link rel="stylesheet" href="style.css">
+<style>
+body{min-height:100vh}[hidden]{display:none!important}h2{font-size:1.8rem}
+#co{max-width:380px;margin:12vh auto;background:var(--g);padding:2rem;border-top:4px solid var(--v)}
+#panneau{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
+aside{background:#14121a;padding:1.5rem 1rem;display:flex;flex-direction:column;gap:.5rem;border-right:3px solid var(--v)}
+aside .marque{width:100%;margin-bottom:1.5rem}aside button,aside a{background:none;border:0;text-align:left;padding:.7rem;color:#fff}aside button.on{background:var(--v)}
+.contenu{padding:2rem;min-width:0}.cartes{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1rem;margin-bottom:2rem}
+.cartes div{background:var(--g);padding:1rem;border-left:4px solid var(--v)}.cartes b{display:block;font-size:2rem}
+.filtres{display:flex;flex-wrap:wrap;gap:.7rem}.filtres>*{flex:1;min-width:160px}select,.filtres input{background:#22202b;color:#fff;border:1px solid #4b2a6e;padding:.6rem;font:inherit;margin:0}
+.scroll{overflow-x:auto}tbody tr{cursor:pointer}tbody tr:hover{background:var(--g)}
+#fiche,#form-article{background:var(--g);padding:1.5rem;margin:1.5rem 0;max-width:none}#fiche p{white-space:pre-wrap;overflow-wrap:anywhere}
+.actions{display:flex;flex-wrap:wrap;gap:.7rem;align-items:center}
+@media(max-width:700px){#panneau{grid-template-columns:1fr}aside{flex-direction:row;flex-wrap:wrap}aside .marque{margin:0}.contenu{padding:1rem}}
+</style></head><body>
+<form id="co"><h2>Panel admin</h2><label>Mot de passe<input type="password" name="password" required></label><button>Se connecter</button><p id="retour" role="status"></p></form>
+<div id="panneau" hidden>
+<aside><span class="marque"></span><button data-v="accueil" class="on">Tableau de bord</button><button data-v="candidatures">Candidatures</button><button data-v="articles">Articles</button><a href="index.html">Voir le site</a><button id="sortir">Se déconnecter</button></aside>
+<div class="contenu">
+<section id="v-accueil"><h2>Tableau de bord</h2><div class="cartes" id="chiffres"></div><h3>Joueurs sur 24 heures</h3><div id="g24"></div></section>
+<section id="v-candidatures" hidden><h2>Candidatures</h2><div class="filtres"><input id="q" placeholder="Chercher un nom ou un pseudo"><select id="fp"><option value="">Tous les postes</option><option>Développeur Java</option><option>Builder</option><option>UI/UX Designer</option><option>Conception Game Design</option><option>Staff IG</option></select><select id="fs"><option value="">Tous les statuts</option><option>En attente</option><option>Acceptée</option><option>Refusée</option></select></div>
+<div id="fiche" hidden></div><div class="scroll"><table><thead><tr><th>Date</th><th>Candidat</th><th>Poste</th><th>Statut</th></tr></thead><tbody id="lignes"></tbody></table></div></section>
+<section id="v-articles" hidden><h2>Articles</h2><form id="form-article"><h3 id="mode">Nouvel article</h3><label>Titre<input name="titre" required></label><label>Image (facultative)<input type="file" name="image" accept="image/*"></label><p>« ## » en début de ligne fait un titre, « - » fait une puce.</p><label>Texte<textarea name="contenu" rows="8" required></textarea></label><div class="actions"><button>Enregistrer</button><button type="reset" class="sombre">Annuler</button></div></form><div id="liste-a"></div></section>
+<p id="info" role="status"></p></div></div>
+<script src="app.js"></script>
+<script>
+let donnees, edition = null;
+const date = d => new Date(d).toLocaleDateString("fr-FR");
+const info = t => $("#info").textContent = t;
+function bouton(texte, parent, action, classe = "") {
+  const b = el("button", texte, parent); b.type = "button"; b.className = classe;
+  b.onclick = () => action().catch(c => info(c === 401 ? "Session expirée, recharge la page." : "Action impossible."));
+}
+async function charger() {
+  donnees = await api("admin");
+  $("#co").hidden = true; $("#panneau").hidden = false;
+  const c = donnees.candidatures;
+  $("#chiffres").replaceChildren();
+  [["Candidatures", c.length], ["En attente", c.filter(x => x.statut === "En attente").length], ["Acceptées", c.filter(x => x.statut === "Acceptée").length], ["Articles", donnees.articles.length]]
+    .forEach(([nom, n]) => { const d = el("div", nom, $("#chiffres")); el("b", n, d); });
+  tableau(); articles();
+}
+function tableau() {
+  const q = $("#q").value.toLowerCase(), poste = $("#fp").value, statut = $("#fs").value;
+  $("#lignes").replaceChildren();
+  donnees.candidatures.filter(x => (!poste || x.poste === poste) && (!statut || x.statut === statut) && `${x.prenom} ${x.nom} ${x.pseudo} ${x.discord}`.toLowerCase().includes(q))
+    .forEach(x => {
+      const tr = el("tr", "", $("#lignes")); tr.tabIndex = 0;
+      [date(x.cree_le), `${x.prenom || ""} ${x.nom || ""} (${x.pseudo})`, x.poste, x.statut].forEach(v => el("td", v, tr));
+      tr.onclick = () => fiche(x); tr.onkeydown = e => e.key === "Enter" && fiche(x);
+    });
+}
+function fiche(x) {
+  const z = $("#fiche"); z.replaceChildren(); z.hidden = false;
+  el("h3", `${x.prenom || ""} ${x.nom || ""} · ${x.poste}`, z);
+  for (const [nom, cle] of [["E-mail","email"],["Téléphone","telephone"],["Minecraft","pseudo"],["Discord","discord"],["Âge","age"],["Disponibilités","disponibilites"],["Portfolio","lien"],["Expérience","experience"],["Motivations","motivations"]])
+    el("p", `${nom} : ${x[cle] || "non renseigné"}`, z);
+  const a = el("div", "", z); a.className = "actions";
+  if (x.a_un_cv) el("a", "Télécharger le CV", a).href = "/api/data?a=cv&id=" + x.id;
+  ["En attente", "Acceptée", "Refusée"].forEach(s => bouton(s, a, async () => { await api("statut", { id: x.id, statut: s }); x.statut = s; await charger(); fiche(x); }, s === x.statut ? "" : "sombre"));
+  bouton("Supprimer", a, async () => { if (confirm("Supprimer cette candidature ?")) { await api("supprimer", { type: "candidatures", id: x.id }); z.hidden = true; await charger(); } }, "sombre");
+  bouton("Fermer", a, async () => z.hidden = true, "sombre");
+  z.scrollIntoView({ behavior: "smooth" });
+}
+function articles() {
+  $("#liste-a").replaceChildren();
+  donnees.articles.forEach(x => {
+    const d = el("details", "", $("#liste-a")); el("summary", `${x.titre} · ${date(x.cree_le)}`, d); el("p", x.contenu, d);
+    const a = el("div", "", d); a.className = "actions";
+    bouton("Modifier", a, async () => { const f = $("#form-article"); edition = x.id; f.titre.value = x.titre; f.contenu.value = x.contenu; $("#mode").textContent = "Modifier l’article"; f.scrollIntoView(); });
+    bouton("Supprimer", a, async () => { if (confirm("Supprimer cet article ?")) { await api("supprimer", { type: "articles", id: x.id }); await charger(); } }, "sombre");
+  });
+}
+$("#form-article").onreset = () => { edition = null; $("#mode").textContent = "Nouvel article"; };
+$("#form-article").onsubmit = async e => {
+  e.preventDefault();
+  try {
+    const d = Object.fromEntries(new FormData(e.target)), f = d.image; d.image = "";
+    if (f?.size) {
+      const i = await createImageBitmap(f), c = document.createElement("canvas"), k = Math.min(1, 1280 / i.width);
+      c.width = i.width * k; c.height = i.height * k; c.getContext("2d").drawImage(i, 0, 0, c.width, c.height);
+      d.image = c.toDataURL("image/jpeg", .85).split(",")[1];
+    }
+    await api(edition ? "modifier" : "article", edition ? { ...d, id: edition } : d);
+    e.target.reset(); await charger(); info("Article enregistré.");
+  } catch { info("Publication impossible."); }
+};
+document.querySelectorAll("[data-v]").forEach(b => b.onclick = () => {
+  document.querySelectorAll("[data-v]").forEach(x => x.classList.toggle("on", x === b));
+  ["accueil", "candidatures", "articles"].forEach(v => $("#v-" + v).hidden = v !== b.dataset.v);
+  info("");
+});
+["#q", "#fp", "#fs"].forEach(s => $(s).oninput = tableau);
+$("#sortir").onclick = async () => { await api("logout"); location.reload(); };
+charger().catch(c => c === 503 && ($("#retour").textContent = "Base de données non connectée."));
+$("#co").onsubmit = async e => {
+  e.preventDefault();
+  try { await api("login", Object.fromEntries(new FormData(e.target))); e.target.reset(); await charger(); }
+  catch (c) { $("#retour").textContent = c === 401 ? "Mot de passe refusé." : c === 429 ? "Trop d’essais, attends une heure." : "Connexion impossible."; }
+};
 </script></body></html>

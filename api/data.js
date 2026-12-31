@@ -11,6 +11,7 @@ async function base() {
   ])
     .then(() => sql`alter table candidatures add column if not exists nom text, add column if not exists prenom text, add column if not exists email text, add column if not exists telephone text, add column if not exists cv text`)
     .then(() => sql`alter table articles add column if not exists image text`)
+    .then(() => sql`alter table candidatures add column if not exists statut text default 'En attente'`)
     .catch(e => { pret = null; throw e; });
   await pret;
 }
@@ -90,11 +91,20 @@ export default async function handler(req, res) {
     }
     if (a === "admin") await sql`delete from candidatures where cree_le < now() - interval '6 months'`;
     if (a === "admin") return res.json({
-      articles: await sql`select id, cree_le, titre from articles order by id desc`,
-      candidatures: await sql`select id, cree_le, poste, prenom, nom, email, telephone, pseudo, discord, age, disponibilites, experience, motivations, lien, coalesce(cv, '') <> '' as a_un_cv from candidatures order by id desc` });
+      articles: await sql`select id, cree_le, titre, contenu from articles order by id desc`,
+      candidatures: await sql`select id, cree_le, poste, prenom, nom, email, telephone, pseudo, discord, age, disponibilites, experience, motivations, lien, statut, coalesce(cv, '') <> '' as a_un_cv from candidatures order by id desc` });
     if (a === "article" && post && texte(b.titre) && texte(b.contenu)) {
       const image = typeof b.image === "string" && b.image.startsWith("/9j/") && b.image.length < 2800000 ? b.image : null;
       await sql`insert into articles(titre, contenu, image) values (${texte(b.titre, 150)}, ${texte(b.contenu, 10000)}, ${image})`;
+      return res.json({});
+    }
+    if (a === "statut" && post && ["En attente", "Acceptée", "Refusée"].includes(b.statut)) {
+      await sql`update candidatures set statut = ${b.statut} where id = ${Number(b.id)}`;
+      return res.json({});
+    }
+    if (a === "modifier" && post && texte(b.titre) && texte(b.contenu)) {
+      const image = typeof b.image === "string" && b.image.startsWith("/9j/") && b.image.length < 2800000 ? b.image : null;
+      await sql`update articles set titre = ${texte(b.titre, 150)}, contenu = ${texte(b.contenu, 10000)}, image = coalesce(${image}, image) where id = ${Number(b.id)}`;
       return res.json({});
     }
     if (a === "supprimer" && post) {
