@@ -6,13 +6,20 @@ async function api(a, corps) {
 const $ = s => document.querySelector(s);
 const el = (t, texte, parent) => { const e = document.createElement(t); e.textContent = texte; parent?.append(e); return e; };
 
+function vignette(a, parent) {
+  const v = el("div", "", parent); v.className = "vignette";
+  const img = el("img", "", v); img.alt = "";
+  img.src = a.image ? "/api/data?a=image&id=" + a.id : "logo-fixe.png";
+  if (!a.image) v.classList.add("defaut");
+}
 async function actus() {
   if (!$("#actus")) return;
   const data = await api("articles").catch(() => []);
+  if (!data.length) return el("p", "Aucun article pour le moment.", $("#actus"));
   data.forEach(a => {
-    const d = el("details", "", $("#actus"));
-    el("summary", a.titre + " · " + new Date(a.cree_le).toLocaleDateString("fr-FR"), d);
-    el("p", a.contenu, d);
+    const c = el("a", "", $("#actus")); c.className = "article"; c.href = "article.html?id=" + a.id;
+    vignette(a, c);
+    el("h3", a.titre, c); el("p", "Lire l’article", c);
   });
 }
 async function graphe(id, heures) {

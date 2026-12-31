@@ -10,6 +10,7 @@ async function base() {
     sql`create table if not exists essais(ip text, type text, moment timestamptz default now())`
   ])
     .then(() => sql`alter table candidatures add column if not exists nom text, add column if not exists prenom text, add column if not exists email text, add column if not exists telephone text, add column if not exists cv text`)
+    .then(() => sql`alter table articles add column if not exists image text`)
     .catch(e => { pret = null; throw e; });
   await pret;
 }
@@ -51,7 +52,14 @@ export default async function handler(req, res) {
       const g7 = await sql`select to_timestamp(floor(extract(epoch from moment)/3600)*3600) moment, max(joueurs) joueurs from releves where moment > now() - interval '7 days' group by 1 order by 1`;
       return res.json({ g24, g7 });
     }
-    if (a === "articles") return res.json(await sql`select * from articles order by id desc limit 30`);
+    if (a === "articles") return res.json(await sql`select id, cree_le, titre, contenu, image is not null as image from articles order by id desc limit 30`);
+    if (a === "lire" || a === "image") {
+      const [x] = await sql`select * from articles where id = ${Number(req.query.id) || 0}`;
+      if (!x || (a === "image" && !x.image)) return res.status(404).json({});
+      if (a === "lire") return res.json({ ...x, image: !!x.image });
+      res.setHeader("Content-Type", "image/jpeg");
+      return res.send(Buffer.from(x.image, "base64"));
+    }
     if (a === "postuler" && post) {
       const c = ["poste", "pseudo", "discord", "disponibilites", "experience", "motivations"].map(k => texte(b[k]));
       const age = Number(b.age);
@@ -82,10 +90,11 @@ export default async function handler(req, res) {
     }
     if (a === "admin") await sql`delete from candidatures where cree_le < now() - interval '6 months'`;
     if (a === "admin") return res.json({
-      articles: await sql`select * from articles order by id desc`,
+      articles: await sql`select id, cree_le, titre from articles order by id desc`,
       candidatures: await sql`select id, cree_le, poste, prenom, nom, email, telephone, pseudo, discord, age, disponibilites, experience, motivations, lien, coalesce(cv, '') <> '' as a_un_cv from candidatures order by id desc` });
     if (a === "article" && post && texte(b.titre) && texte(b.contenu)) {
-      await sql`insert into articles(titre, contenu) values (${texte(b.titre, 150)}, ${texte(b.contenu, 10000)})`;
+      const image = typeof b.image === "string" && b.image.startsWith("/9j/") && b.image.length < 2800000 ? b.image : null;
+      await sql`insert into articles(titre, contenu, image) values (${texte(b.titre, 150)}, ${texte(b.contenu, 10000)}, ${image})`;
       return res.json({});
     }
     if (a === "supprimer" && post) {

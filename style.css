@@ -26,3 +26,18 @@ form{max-width:640px;margin:2rem auto;text-align:left}label{display:block;margin
 .banniere{display:flex;justify-content:center;align-items:center;gap:2rem;padding:3rem 1rem;background:linear-gradient(120deg,#000,#1c0833,#000);border-bottom:3px solid #a446f0;text-align:left}.banniere b{font-size:6rem;color:#a446f0}
 details{background:#0d0b10;border:1px solid #3b1a5c;border-radius:6px;padding:1rem;margin:.7rem 0;text-align:left}summary{cursor:pointer;font-weight:600}details p{white-space:pre-wrap;overflow-wrap:anywhere}#g24,#g7{margin-bottom:2rem;color:var(--m)}
 input[type=checkbox]{display:inline;width:auto;margin-right:.5rem}
+
+:root{--f:#1b1922;--g:#2b2835;--m:#c8c2d4}
+.haut{gap:1rem}.haut a:hover,.haut [aria-current]{box-shadow:none}.haut div a{position:relative;padding-bottom:4px}
+.haut div a::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--v);transform:scaleX(0);transform-origin:left;transition:transform .35s ease}
+.haut div a:hover::after,.haut div a[aria-current]::after{transform:scaleX(1)}
+.connexion{background:var(--g);padding:.6rem 1.2rem;font-weight:600;border-radius:2px}
+button,.btn,.etape,.grille>*,.postes article,.article,details,input,textarea,.etape b{border-radius:2px}
+button,.btn{border:0;border-bottom:4px solid #5b189a;box-shadow:none}.sombre{background:#35313f;border-color:#15131b}
+.etape,.grille>*,.postes article,details,input,textarea{background:var(--g)}input,textarea{background:#22202b}
+.article:hover{translate:none}.article span{display:none}.vignette{overflow:hidden;aspect-ratio:16/9;background:radial-gradient(circle at top,#d884f8,#4a1a80 75%)}
+.vignette img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .4s ease}.vignette.defaut img{object-fit:contain;padding:12%;image-rendering:pixelated}
+.vignette:hover img,.article:hover img{transform:scale(1.08)}
+.billet{max-width:760px;margin:auto;text-align:left}.billet h1{text-align:center;margin-top:1.5rem}.billet h2{font-size:1.7rem;margin-top:2rem}.billet ul{padding-left:1.2rem}.billet li::marker{color:var(--v);content:"▪ "}
+.meta{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.5rem;color:var(--m);border-bottom:1px solid #4a4558;padding-bottom:1rem;margin-bottom:1rem;font-size:.9rem}
+.equipe{width:min(520px,95%)}img.icone{width:56px;height:56px;margin:0 auto 1rem}
