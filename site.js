@@ -1,4 +1,4 @@
-const IP="91.197.6.16:26147", DISCORD=""; // colle ici le lien Discord
+const IP="91.197.6.16:26147", DISCORD="https://discord.gg/cmh3sZFDpM";
 const msg=document.getElementById("message");
 let attente;
 function dire(t){msg.textContent=t;clearTimeout(attente);attente=setTimeout(()=>msg.textContent="",3000)}
@@ -10,3 +10,4 @@ document.querySelectorAll(".postuler").forEach(b=>b.onclick=()=>DISCORD?location
 if(DISCORD)document.querySelectorAll(".discord").forEach(p=>p.innerHTML=`<a href="${DISCORD}">Rejoindre le Discord</a>`);
 const s=document.getElementById("statut");
 if(s)fetch("https://api.mcsrvstat.us/3/"+IP).then(r=>r.json()).then(d=>s.textContent=d.online?`En ligne : ${d.players.online} / ${d.players.max} joueurs`:"Serveur hors ligne pour le moment").catch(()=>s.textContent="Statut indisponible");
+if(s)setInterval(()=>fetch("https://api.mcsrvstat.us/3/"+IP).then(r=>r.json()).then(d=>s.textContent=d.online?`En ligne : ${d.players.online} / ${d.players.max} joueurs`:"Serveur hors ligne pour le moment").catch(()=>{}),60000);

@@ -1,0 +1,12 @@
+name: Releve des joueurs
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+jobs:
+  releve:
+    runs-on: ubuntu-latest
+    steps:
+      - run: curl -fsS "$SITE_URL/api/data?a=stats" > /dev/null
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}

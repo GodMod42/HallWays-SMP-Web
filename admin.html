@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin | Hallways SMP</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css"></head><body>
+<div class="dev">Serveur en développement · <a href="https://discord.gg/cmh3sZFDpM">Rejoindre le Discord</a></div><nav class="haut"><a href="index.html" class="marque" aria-label="Accueil"></a><div><a href="articles.html">Articles</a><a href="vote.html">Vote</a><a href="support.html">Support</a><a href="wiki.html">Wiki</a><a href="recrutement.html" aria-current=page>Recrutements</a></div><button class="ip">Jouer</button></nav><main><h1>Espace admin</h1><form id="co"><label>Mot de passe<input type="password" name="password" required></label><button>Se connecter</button></form><p id="retour"></p>
+<div id="panneau" hidden><form id="nouvel"><h2>Nouvel article</h2><label>Titre<input name="titre" required></label><label>Texte<textarea name="contenu" rows="6" required></textarea></label><button>Publier</button></form><h2>Articles</h2><div id="liste-a"></div><h2>Candidatures</h2><div id="liste-c"></div><button id="sortir">Se déconnecter</button></div></main>
+<footer><div><a href="index.html" class="marque grand" aria-label="Accueil"></a></div>
+<div><h3>À propos</h3><p>Hallways SMP est un serveur Minecraft survie : équipes, caisses et économie.</p></div>
+<div><h3>Liens utiles</h3><a href="reglement.html">Règlement et sanctions</a><a href="cgu.html">Conditions d’utilisation</a><a href="confidentialite.html">Confidentialité</a><a href="recrutement.html">Recrutement</a></div>
+<div><h3>Nous rejoindre</h3><p>Java 1.21.4<br>91.197.6.16:26147</p></div>
+<div><h3>Rester en contact</h3><p><a href="https://discord.gg/cmh3sZFDpM">Rejoindre le Discord</a></p></div>
+<small>Site non affilié à Mojang ni à Microsoft.</small></footer>
+<p id="message" role="status"></p><script src="site.js"></script><script src="app.js"></script><script>
+const dire2=t=>$("#retour").textContent=t;
+function lister(type,liste,titre){
+ $(type==="articles"?"#liste-a":"#liste-c").replaceChildren();
+ liste.forEach(x=>{const d=el("details","",$(type==="articles"?"#liste-a":"#liste-c"));el("summary",titre(x),d);
+  for(const [k,v] of Object.entries(x))if(k!=="id")el("p",k+" : "+(v??""),d);
+  if(x.a_un_cv)el("a","Télécharger le CV",el("p","",d)).href="/api/data?a=cv&id="+x.id;
+  el("button","Supprimer",d).onclick=async()=>{if(confirm("Supprimer ?")){await api("supprimer",{type,id:x.id});ouvrir()}}})}
+async function ouvrir(){const d=await api("admin");$("#co").hidden=true;$("#panneau").hidden=false;dire2("");
+ lister("articles",d.articles,x=>x.titre);lister("candidatures",d.candidatures,x=>x.poste+" : "+(x.prenom||"")+" "+(x.nom||"")+" ("+x.pseudo+")")}
+ouvrir().catch(c=>c===503&&dire2("Base de données non connectée."));
+$("#co").onsubmit=async e=>{e.preventDefault();try{await api("login",Object.fromEntries(new FormData(e.target)));e.target.reset();await ouvrir()}catch(c){dire2(c===401?"Mot de passe refusé.":c===429?"Trop d’essais, attends une heure.":"Connexion impossible.")}};
+$("#nouvel").onsubmit=async e=>{e.preventDefault();try{await api("article",Object.fromEntries(new FormData(e.target)));e.target.reset();await ouvrir()}catch{dire2("Publication impossible.")}};
+$("#sortir").onclick=async()=>{await api("logout");location.reload()};
+</script></body></html>
