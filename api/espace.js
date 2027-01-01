@@ -29,6 +29,16 @@ async function mp(id, content) {
 
 export default async function handler(req, res) {
   try {
+    if (req.query.a === "membres") {
+      const ids = ["1503755509688438986", "1488069161396736161", "710441371772649542"];
+      const liste = await Promise.all(ids.map(async id => {
+        const u = await discord("/users/" + id, { headers: { Authorization: "Bot " + process.env.DISCORD_BOT_TOKEN } });
+        return { nom: u.global_name || u.username,
+          avatar: u.avatar ? `https://cdn.discordapp.com/avatars/${id}/${u.avatar}.png?size=64` : "https://cdn.discordapp.com/embed/avatars/0.png" };
+      }));
+      res.setHeader("Cache-Control", "s-maxage=3600");
+      return res.json(liste);
+    }
     await base(); await tables();
     const a = req.query.a, b = req.body || {}, post = req.method === "POST";
     const retour = `https://${req.headers.host}/api/espace?a=retour`, id = process.env.DISCORD_CLIENT_ID;
