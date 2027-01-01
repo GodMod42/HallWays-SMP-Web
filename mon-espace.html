@@ -3,9 +3,12 @@
 <title>Mon espace | Hallways SMP</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css"></head><body>
-<div class="dev">Serveur en développement · <a href="https://discord.gg/cmh3sZFDpM">Rejoindre le Discord</a></div><nav class="haut"><a href="index.html" class="marque" aria-label="Accueil"></a><div><a href="articles.html" aria-current=page>Articles</a><a href="vote.html">Vote</a><a href="support.html">Support</a><a href="wiki.html">Wiki</a><a href="recrutement.html">Recrutements</a><a href="mon-espace.html">Mon espace</a><a href="deban.html">Déban</a></div><a class="connexion" href="admin.html">Connexion ›</a><button class="ip">Jouer</button></nav><main><div class="gauche"><span class="sur">Espace joueur</span><h1>Mon espace</h1><p>Ton argent, tes points, ton temps de jeu et ta team.</p>
-<form id="lier" class="carte" hidden><h3>Connecte ton compte Minecraft</h3><p>En jeu, tape <code>/site</code>, puis entre le code reçu.</p><label>Code<input name="code" required maxlength="8" autocomplete="off"></label><button>Se connecter</button><p id="retour" role="status"></p></form>
-<div id="profil" hidden><div class="carte"><h2 id="nom"></h2><p id="maj"></p></div><div class="stats" id="stats"></div><button class="sombre" id="quitter">Déconnexion</button></div></div></main>
+<div class="dev">Serveur en développement · <a href="https://discord.gg/cmh3sZFDpM">Rejoindre le Discord</a></div><nav class="haut"><a href="index.html" class="marque" aria-label="Accueil"></a><div><a href="articles.html" aria-current=page>Articles</a><a href="vote.html">Vote</a><a href="support.html">Support</a><a href="wiki.html">Wiki</a><a href="recrutement.html">Recrutements</a><a href="mon-espace.html">Mon espace</a><a href="deban.html">Déban</a></div><a class="connexion" href="/api/espace?a=discord">Connexion ›</a><button class="ip">Jouer</button></nav><main><div class="gauche"><span class="sur">Espace joueur</span><h1>Mon espace</h1>
+<div id="hors" class="carte" hidden><p>Connecte-toi pour voir ton espace.</p><a class="btn" href="/api/espace?a=discord">Se connecter avec Discord</a></div>
+<div id="profil" hidden><div class="carte qui"><img id="pp" alt=""><h2 id="nom"></h2><a class="btn" id="adm" href="admin.html" hidden>Espace admin</a><button class="sombre" id="quitter">Déconnexion</button></div>
+<form id="lier" class="carte" hidden><h3>Lie ton compte Minecraft</h3><p>En jeu, tape <code>/site</code>, puis entre le code.</p><label>Code<input name="code" required maxlength="8" autocomplete="off"></label><button>Lier</button><p id="retour" role="status"></p></form>
+<div id="jeu" hidden><p id="maj"></p><div class="stats" id="stats"></div><div class="carte"><h3>Inventaire</h3><div class="inventaire" id="inv"></div></div></div>
+<div class="carte"><h3>Mes candidatures</h3><div id="cands"></div></div><div class="carte"><h3>Mes demandes de déban</h3><div id="debs"></div><a href="deban.html">Ouvrir la page déban →</a></div></div></div></main>
 <footer><div><a href="index.html" class="marque grand" aria-label="Accueil"></a></div>
 <div><h3>À propos</h3><p>Hallways SMP est un serveur Minecraft survie : équipes, caisses et économie.</p></div>
 <div><h3>Liens utiles</h3><a href="reglement.html">Règlement et sanctions</a><a href="cgu.html">Conditions d’utilisation</a><a href="confidentialite.html">Confidentialité</a><a href="recrutement.html">Recrutement</a></div>
@@ -13,9 +16,16 @@
 <div><h3>Rester en contact</h3><p><a href="https://discord.gg/cmh3sZFDpM">Rejoindre le Discord</a></p></div>
 <small>Site non affilié à Mojang ni à Microsoft.</small></footer>
 <p id="message" role="status"></p><script src="site.js"></script><script src="app.js"></script><script>const E=(a,c)=>api(a,c,"espace");
-async function voir(){const j=await E("moi");$("#lier").hidden=true;$("#profil").hidden=false;$("#nom").textContent=j.nom;
- $("#maj").textContent="Mis à jour le "+new Date(j.maj).toLocaleString("fr-FR");$("#stats").replaceChildren();
- [["Argent",j.argent],["PlayerPoints",j.points],["Temps de jeu",j.temps],["Team",j.team]].forEach(([n,v])=>{const d=el("div",n,$("#stats"));d.className="carte";el("b",v&&!v.startsWith("%")?v:"Aucun",d)})}
-voir().catch(c=>{$("#lier").hidden=false;if(c===503)$("#retour").textContent="Le site n’est pas encore relié au serveur."});
-$("#lier").onsubmit=async e=>{e.preventDefault();try{await E("lier",{code:e.target.code.value});await voir()}catch(c){$("#retour").textContent=c===401?"Code faux ou expiré.":"Connexion impossible."}};
-$("#quitter").onclick=async()=>{await E("quitter",{});location.reload()};</script></body></html>
+const beau=v=>v&&!v.startsWith("%")?v:"Aucun";
+async function voir(){const d=await E("moi");$("#profil").hidden=false;$("#pp").src=d.avatar;$("#nom").textContent=d.nom;$("#adm").hidden=!d.admin;
+ const j=d.joueur;$("#lier").hidden=!!j;$("#jeu").hidden=!j;$("#stats").replaceChildren();$("#inv").replaceChildren();$("#cands").replaceChildren();$("#debs").replaceChildren();
+ if(j){$("#maj").textContent=j.nom+" · mis à jour le "+new Date(j.maj).toLocaleString("fr-FR");
+  [["Argent",j.argent],["Shards",j.points],["Temps de jeu",j.temps],["Team",j.team]].forEach(([n,v])=>{const c=el("div",n,$("#stats"));c.className="carte";el("b",beau(v),c)});
+  (j.inventaire||"").split(",").filter(Boolean).forEach(o=>{const [n,q]=o.split(":");const c=el("div",n.toLowerCase().replaceAll("_"," "),$("#inv"));el("b","×"+q,c)});
+  if(!j.inventaire)el("p","Inventaire vide.",$("#inv"))}
+ d.candidatures.forEach(c=>el("p",`${new Date(c.cree_le).toLocaleDateString("fr-FR")} · ${c.poste} · ${c.statut}`,$("#cands")));
+ d.debans.forEach(c=>el("p",`${new Date(c.cree_le).toLocaleDateString("fr-FR")} · ${c.statut} · ${c.messages.length} message(s)`,$("#debs")));
+ if(!d.candidatures.length)el("p","Aucune candidature.",$("#cands"));if(!d.debans.length)el("p","Aucune demande.",$("#debs"))}
+voir().catch(c=>{$("#hors").hidden=false;if(c!==401)$("#hors p").textContent="Espace indisponible pour le moment."});
+$("#lier").onsubmit=async e=>{e.preventDefault();try{await E("lier",{code:e.target.code.value});await voir()}catch(c){$("#retour").textContent=c===400?"Code faux ou expiré.":"Impossible de lier le compte."}};
+$("#quitter").onclick=async()=>{await E("quitter",{});location.href="index.html"};</script></body></html>

@@ -1,5 +1,5 @@
 import { neon } from "@neondatabase/serverless";
-import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+import { session, admin, forum } from "../lib/auth.js";
 export let sql;
 let pret;
 export async function base() {
@@ -13,15 +13,9 @@ export async function base() {
     .then(() => sql`alter table candidatures add column if not exists nom text, add column if not exists prenom text, add column if not exists email text, add column if not exists telephone text, add column if not exists cv text`)
     .then(() => sql`alter table articles add column if not exists image text`)
     .then(() => sql`alter table candidatures add column if not exists statut text default 'En attente'`)
+    .then(() => sql`alter table candidatures add column if not exists discord_id text`)
     .catch(e => { pret = null; throw e; });
   await pret;
-}
-const mdp = () => process.env.ADMIN_PASSWORD || "";
-export const signe = x => createHmac("sha256", mdp()).update(x).digest("hex");
-export const egal = (a, b) => timingSafeEqual(createHash("sha256").update(a).digest(), createHash("sha256").update(b).digest());
-export function admin(req) {
-  const [exp, s] = (req.headers.cookie?.match(/session=([^;]+)/)?.[1] || "").split(".");
-  return mdp() !== "" && Number(exp) > Date.now() && egal(s || "", signe(exp));
 }
 export async function limite(req, type, max) {
   const ip = req.headers["x-real-ip"] || "?";
@@ -30,7 +24,6 @@ export async function limite(req, type, max) {
   const [{ n }] = await sql`select count(*)::int n from essais where ip = ${ip} and type = ${type}`;
   return n > max;
 }
-const cookie = (res, v, age) => res.setHeader("Set-Cookie", `session=${v}; Max-Age=${age}; Path=/api; HttpOnly; Secure; SameSite=Strict`);
 export const texte = (v, max = 2000) => typeof v === "string" ? v.trim().slice(0, max) : "";
 
 async function relever() {
@@ -63,6 +56,8 @@ export default async function handler(req, res) {
       return res.send(Buffer.from(x.image, "base64"));
     }
     if (a === "postuler" && post) {
+      const u = session(req);
+      if (!u) return res.status(401).json({});
       const c = ["poste", "pseudo", "discord", "disponibilites", "experience", "motivations"].map(k => texte(b[k]));
       const age = Number(b.age);
       if (c.some(v => !v) || !Number.isInteger(age) || age < 13 || age > 99) return res.status(400).json({});
@@ -70,19 +65,17 @@ export default async function handler(req, res) {
       if (!nom || !prenom || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || b.accord !== "on") return res.status(400).json({});
       if (cv && (cv.length > 2800000 || !cv.startsWith("JVBERi"))) return res.status(400).json({});
       if (await limite(req, "candidature", 5)) return res.status(429).json({});
-      await sql`insert into candidatures(poste, pseudo, discord, disponibilites, experience, motivations, age, lien, nom, prenom, email, telephone, cv) values (${c[0]}, ${c[1]}, ${c[2]}, ${c[3]}, ${c[4]}, ${c[5]}, ${age}, ${texte(b.lien, 200)}, ${nom}, ${prenom}, ${email}, ${texte(b.telephone, 30)}, ${cv})`;
+      await sql`insert into candidatures(poste, pseudo, discord, disponibilites, experience, motivations, age, lien, nom, prenom, email, telephone, cv, discord_id) values (${c[0]}, ${c[1]}, ${c[2]}, ${c[3]}, ${c[4]}, ${c[5]}, ${age}, ${texte(b.lien, 200)}, ${nom}, ${prenom}, ${email}, ${texte(b.telephone, 30)}, ${cv}, ${u.id})`;
+      await forum(process.env.DISCORD_WEBHOOK_CANDIDATURE, `${c[0]} · ${c[1]}`, `<@${u.id}>\n**Poste :** ${c[0]}\n**Minecraft :** ${c[1]}\n**Motivations :** ${c[5].slice(0, 1200)}\nDossier complet : https://${req.headers.host}/admin.html`);
       await sql`delete from candidatures where cree_le < now() - interval '6 months'`;
       return res.json({});
     }
-    if (a === "login" && post) {
-      if (await limite(req, "login", 8)) return res.status(429).json({});
-      if (!mdp() || !egal(texte(b.password, 200), mdp())) return res.status(401).json({});
+    if (!mdp() || !egal(texte(b.password, 200), mdp())) return res.status(401).json({});
       const exp = String(Date.now() + 864e5);
       cookie(res, `${exp}.${signe(exp)}`, 86400);
       return res.json({});
     }
-    if (!admin(req)) return res.status(401).json({});
-    if (a === "logout") { cookie(res, "", 0); return res.json({}); }
+    if (!(await admin(req))) return res.status(401).json({});
     if (a === "cv") {
       const [c] = await sql`select cv from candidatures where id = ${Number(req.query.id)}`;
       if (!c?.cv) return res.status(404).json({});

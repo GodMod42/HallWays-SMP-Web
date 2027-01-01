@@ -11,3 +11,6 @@ if(DISCORD)document.querySelectorAll(".discord").forEach(p=>p.innerHTML=`<a href
 const s=document.getElementById("statut");
 if(s)fetch("https://api.mcsrvstat.us/3/"+IP).then(r=>r.json()).then(d=>s.textContent=d.online?`En ligne : ${d.players.online} / ${d.players.max} joueurs`:"Serveur hors ligne pour le moment").catch(()=>s.textContent="Statut indisponible");
 if(s)setInterval(()=>fetch("https://api.mcsrvstat.us/3/"+IP).then(r=>r.json()).then(d=>s.textContent=d.online?`En ligne : ${d.players.online} / ${d.players.max} joueurs`:"Serveur hors ligne pour le moment").catch(()=>{}),60000);
+const co=document.querySelector(".connexion");
+if(co)fetch("/api/espace?a=session").then(r=>r.json()).then(u=>{if(!u.nom)return;
+ co.href="mon-espace.html";co.textContent="";const i=document.createElement("img");i.src=u.avatar;i.alt="";co.append(i,u.nom);co.classList.add("profil")}).catch(()=>{});

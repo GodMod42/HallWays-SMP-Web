@@ -46,3 +46,14 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap
 .carte.discord{background:linear-gradient(90deg,#5865f2e6,#5865f280),url("HallwaysSMP_Banni%C3%A8re.png") center/cover}
 .pps{display:flex;margin-bottom:1rem}
 .pps img{width:42px;height:42px;border-radius:50%;border:2px solid #fff;margin-right:-10px}
+.connexion.profil{display:inline-flex;align-items:center;gap:.5rem;padding:.3rem .9rem .3rem .35rem}.connexion img{width:28px;height:28px;border-radius:50%}
+.geant{font-size:clamp(2.8rem,8vw,6rem)}.pps{align-items:center}.pps img,.pps span{width:42px;height:42px;flex:none;border-radius:50%;border:2px solid #fff;margin-right:-10px}.pps span{display:grid;place-items:center;background:#fff;color:#3c45b8;font-size:.75rem;font-weight:700;position:relative}
+.reseau{display:flex;gap:1.2rem;align-items:center}.rond{flex:none;display:grid;place-items:center;width:62px;height:62px;border-radius:50%;background:#262532;font-style:normal;font-size:1.6rem}.rond.or{background:#33291a;color:#f0b94b}
+.pilule{display:inline-block;margin-top:.6rem;border:1px solid var(--l);border-radius:99px;padding:.4rem 1rem;font-weight:600;font-size:.9rem}
+.seconde{position:relative;isolation:isolate}.seconde::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,var(--f) 35%,#111017cc),url("HallwaysSMP_Banni%C3%A8re.png") right/cover}
+.cadenas{position:absolute;right:4%;top:4rem;width:min(210px,24%);color:#e6b450;rotate:6deg;filter:drop-shadow(0 20px 30px #000a)}
+.pas{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:3rem;margin:3rem 0}.pas div{border-top:1px solid var(--l);padding-top:1.2rem}.pas b{display:block;color:var(--v);font-size:3.5rem;line-height:1.2}
+.btn.grand{border-radius:99px;padding:1rem 1.8rem;margin-right:1rem}.seconde small{color:var(--m)}
+.qui{display:flex;flex-wrap:wrap;gap:1rem;align-items:center}.qui img{width:64px;height:64px;border-radius:50%}.qui h2{margin:0;flex:1}.qui .btn{margin:0}
+.inventaire{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:.5rem;margin-top:1rem}.inventaire div{display:flex;justify-content:space-between;gap:.5rem;border:1px solid var(--l);border-radius:8px;padding:.5rem .8rem;text-transform:capitalize;font-size:.9rem}.inventaire b{color:var(--v)}
+@media(max-width:800px){.cadenas{display:none}}

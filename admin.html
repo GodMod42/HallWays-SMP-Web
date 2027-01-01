@@ -17,7 +17,7 @@ aside .marque{width:100%;margin-bottom:1.5rem}aside button,aside a{background:no
 .actions{display:flex;flex-wrap:wrap;gap:.7rem;align-items:center}
 @media(max-width:700px){#panneau{grid-template-columns:1fr}aside{flex-direction:row;flex-wrap:wrap}aside .marque{margin:0}.contenu{padding:1rem}}
 </style></head><body>
-<form id="co"><h2>Panel admin</h2><label>Mot de passe<input type="password" name="password" required></label><button>Se connecter</button><p id="retour" role="status"></p></form>
+<div id="co"><h2>Panel admin</h2><p>Réservé au staff.</p><a class="btn" href="/api/espace?a=discord">Se connecter avec Discord</a><p id="retour" role="status"></p></div>
 <div id="panneau" hidden>
 <aside><span class="marque"></span><button data-v="accueil" class="on">Tableau de bord</button><button data-v="candidatures">Candidatures</button><button data-v="articles">Articles</button><button data-v="debans">Débans</button><a href="index.html">Voir le site</a><button id="sortir">Se déconnecter</button></aside>
 <div class="contenu">
@@ -50,12 +50,11 @@ async function debans() {
   liste.forEach(x => {
     const d = el("details", "", z); el("summary", `${x.discord} · ${x.statut} · ${date(x.cree_le)}`, d);
     el("p", `ID Discord : ${x.discord_id}\nDate du ban : ${x.date_ban}\nStaff : ${x.staff}\nType : ${x.type}\nRaison : ${x.raison}\nRetour : ${x.retour}\nConfiance : ${x.confiance}`, d);
-    const t = el("textarea", x.reponse || "", d); t.rows = 3; t.placeholder = "Ta réponse";
+    x.messages.forEach(m => el("p", `${m.auteur} : ${m.texte}`, d));
+    const t = el("textarea", "", d); t.rows = 3; t.placeholder = "Ton message au joueur";
     const a = el("div", "", d); a.className = "actions";
-    ["En attente", "Acceptée", "Refusée"].forEach(s => bouton(s, a, async () => {
-      const r = await api("repondre", { id: x.id, statut: s, reponse: t.value }, "espace");
-      await debans(); info(r.envoye ? "Réponse enregistrée et envoyée en MP." : "Réponse enregistrée, visible sur le site.");
-    }, s === x.statut ? "" : "sombre"));
+    bouton("Envoyer", a, async () => { if (!t.value.trim()) return; await api("message", { id: x.id, texte: t.value, staff: true }, "espace"); await debans(); info("Message envoyé."); });
+    ["En attente", "Acceptée", "Refusée"].forEach(s => bouton(s, a, async () => { await api("repondre", { id: x.id, statut: s }, "espace"); await debans(); }, s === x.statut ? "" : "sombre"));
     bouton("Supprimer", a, async () => { if (confirm("Supprimer cette demande ?")) { await api("effacer", { id: x.id }, "espace"); await debans(); } }, "sombre");
   });
 }
@@ -110,11 +109,6 @@ document.querySelectorAll("[data-v]").forEach(b => b.onclick = () => {
   info("");
 });
 ["#q", "#fp", "#fs"].forEach(s => $(s).oninput = tableau);
-$("#sortir").onclick = async () => { await api("logout"); location.reload(); };
-charger().catch(c => c === 503 && ($("#retour").textContent = "Base de données non connectée."));
-$("#co").onsubmit = async e => {
-  e.preventDefault();
-  try { await api("login", Object.fromEntries(new FormData(e.target))); e.target.reset(); await charger(); }
-  catch (c) { $("#retour").textContent = c === 401 ? "Mot de passe refusé." : c === 429 ? "Trop d’essais, attends une heure." : "Connexion impossible."; }
-};
+$("#sortir").onclick = async () => { await api("quitter", {}, "espace"); location.href = "index.html"; };
+charger().catch(c => $("#retour").textContent = c === 401 ? "Connecte-toi, puis reviens sur cette page." : c === 403 ? "Ton compte n’a pas le rôle admin." : "Base de données non connectée.");
 </script></body></html>
