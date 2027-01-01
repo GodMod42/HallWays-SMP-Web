@@ -43,3 +43,6 @@ footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem;margin:1.5rem 0}.stats>div{border-top:1px solid var(--l);padding-top:1rem}.stats>.carte{margin:0}.stats b{display:block;font-size:2.2rem;overflow-wrap:anywhere}
 .deux{display:grid;grid-template-columns:2fr 1fr;gap:1rem;align-items:start}.deux ol{padding-left:1.2rem;margin:1rem 0}
 @media(max-width:800px){.communaute,.deux{grid-template-columns:1fr}}
+.carte.discord{background:linear-gradient(90deg,#5865f2e6,#5865f280),url("HallwaysSMP_Banni%C3%A8re.png") center/cover}
+.pps{display:flex;margin-bottom:1rem}
+.pps img{width:42px;height:42px;border-radius:50%;border:2px solid #fff;margin-right:-10px}
