@@ -1,7 +1,8 @@
 import { neon } from "@neondatabase/serverless";
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
-let sql, pret;
-async function base() {
+export let sql;
+let pret;
+export async function base() {
   sql ??= neon(process.env.DATABASE_URL || process.env.POSTGRES_URL);
   pret ??= Promise.all([
     sql`create table if not exists articles(id serial primary key, cree_le timestamptz default now(), titre text, contenu text)`,
@@ -16,13 +17,13 @@ async function base() {
   await pret;
 }
 const mdp = () => process.env.ADMIN_PASSWORD || "";
-const signe = x => createHmac("sha256", mdp()).update(x).digest("hex");
-const egal = (a, b) => timingSafeEqual(createHash("sha256").update(a).digest(), createHash("sha256").update(b).digest());
-function admin(req) {
+export const signe = x => createHmac("sha256", mdp()).update(x).digest("hex");
+export const egal = (a, b) => timingSafeEqual(createHash("sha256").update(a).digest(), createHash("sha256").update(b).digest());
+export function admin(req) {
   const [exp, s] = (req.headers.cookie?.match(/session=([^;]+)/)?.[1] || "").split(".");
   return mdp() !== "" && Number(exp) > Date.now() && egal(s || "", signe(exp));
 }
-async function limite(req, type, max) {
+export async function limite(req, type, max) {
   const ip = req.headers["x-real-ip"] || "?";
   await sql`delete from essais where moment < now() - interval '1 hour'`;
   await sql`insert into essais(ip, type) values (${ip}, ${type})`;
@@ -30,7 +31,7 @@ async function limite(req, type, max) {
   return n > max;
 }
 const cookie = (res, v, age) => res.setHeader("Set-Cookie", `session=${v}; Max-Age=${age}; Path=/api; HttpOnly; Secure; SameSite=Strict`);
-const texte = (v, max = 2000) => typeof v === "string" ? v.trim().slice(0, max) : "";
+export const texte = (v, max = 2000) => typeof v === "string" ? v.trim().slice(0, max) : "";
 
 async function relever() {
   const [r] = await sql`select 1 from releves where moment > now() - interval '10 minutes' limit 1`;

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mon espace | Hallways SMP</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css"></head><body>
+<div class="dev">Serveur en développement · <a href="https://discord.gg/cmh3sZFDpM">Rejoindre le Discord</a></div><nav class="haut"><a href="index.html" class="marque" aria-label="Accueil"></a><div><a href="articles.html" aria-current=page>Articles</a><a href="vote.html">Vote</a><a href="support.html">Support</a><a href="wiki.html">Wiki</a><a href="recrutement.html">Recrutements</a><a href="mon-espace.html">Mon espace</a><a href="deban.html">Déban</a></div><a class="connexion" href="admin.html">Connexion ›</a><button class="ip">Jouer</button></nav><main><div class="gauche"><span class="sur">Espace joueur</span><h1>Mon espace</h1><p>Ton argent, tes points, ton temps de jeu et ta team.</p>
+<form id="lier" class="carte" hidden><h3>Connecte ton compte Minecraft</h3><p>En jeu, tape <code>/site</code>, puis entre le code reçu.</p><label>Code<input name="code" required maxlength="8" autocomplete="off"></label><button>Se connecter</button><p id="retour" role="status"></p></form>
+<div id="profil" hidden><div class="carte"><h2 id="nom"></h2><p id="maj"></p></div><div class="stats" id="stats"></div><button class="sombre" id="quitter">Déconnexion</button></div></div></main>
+<footer><div><a href="index.html" class="marque grand" aria-label="Accueil"></a></div>
+<div><h3>À propos</h3><p>Hallways SMP est un serveur Minecraft survie : équipes, caisses et économie.</p></div>
+<div><h3>Liens utiles</h3><a href="reglement.html">Règlement et sanctions</a><a href="cgu.html">Conditions d’utilisation</a><a href="confidentialite.html">Confidentialité</a><a href="recrutement.html">Recrutement</a></div>
+<div><h3>Nous rejoindre</h3><p>Java 1.21.4<br>91.197.6.16:26147</p></div>
+<div><h3>Rester en contact</h3><p><a href="https://discord.gg/cmh3sZFDpM">Rejoindre le Discord</a></p></div>
+<small>Site non affilié à Mojang ni à Microsoft.</small></footer>
+<p id="message" role="status"></p><script src="site.js"></script><script src="app.js"></script><script>const E=(a,c)=>api(a,c,"espace");
+async function voir(){const j=await E("moi");$("#lier").hidden=true;$("#profil").hidden=false;$("#nom").textContent=j.nom;
+ $("#maj").textContent="Mis à jour le "+new Date(j.maj).toLocaleString("fr-FR");$("#stats").replaceChildren();
+ [["Argent",j.argent],["PlayerPoints",j.points],["Temps de jeu",j.temps],["Team",j.team]].forEach(([n,v])=>{const d=el("div",n,$("#stats"));d.className="carte";el("b",v&&!v.startsWith("%")?v:"Aucun",d)})}
+voir().catch(c=>{$("#lier").hidden=false;if(c===503)$("#retour").textContent="Le site n’est pas encore relié au serveur."});
+$("#lier").onsubmit=async e=>{e.preventDefault();try{await E("lier",{code:e.target.code.value});await voir()}catch(c){$("#retour").textContent=c===401?"Code faux ou expiré.":"Connexion impossible."}};
+$("#quitter").onclick=async()=>{await E("quitter",{});location.reload()};</script></body></html>

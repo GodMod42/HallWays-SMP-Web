@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demande de déban | Hallways SMP</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css"></head><body>
+<div class="dev">Serveur en développement · <a href="https://discord.gg/cmh3sZFDpM">Rejoindre le Discord</a></div><nav class="haut"><a href="index.html" class="marque" aria-label="Accueil"></a><div><a href="articles.html" aria-current=page>Articles</a><a href="vote.html">Vote</a><a href="support.html">Support</a><a href="wiki.html">Wiki</a><a href="recrutement.html">Recrutements</a><a href="mon-espace.html">Mon espace</a><a href="deban.html">Déban</a></div><a class="connexion" href="admin.html">Connexion ›</a><button class="ip">Jouer</button></nav><main><div class="gauche"><span class="sur">Sanctions</span><h1>Demande de déban</h1><p>Tu as été banni et tu penses mériter une seconde chance ? Le staff étudie ta demande et te répond ici.</p>
+<div class="deux" id="accueil"><div class="carte"><h3>Comment ça marche ?</h3><ol><li><b>Connecte-toi avec Discord</b><p>Le staff sait ainsi qui fait la demande.</p></li><li><b>Remplis ta demande</b><p>Sois honnête et précis.</p></li><li><b>Reçois la réponse</b><p>Elle s’affiche ici.</p></li></ol><p>Le staff ne te demandera jamais ton mot de passe.</p></div><div class="carte"><h3>Connexion</h3><p>Avec ton compte Discord.</p><a class="btn" href="/api/espace?a=discord">Se connecter avec Discord →</a></div></div>
+<div id="espace" hidden><p id="qui"></p><div id="suivi"></div><form id="f" class="carte"><h3>Ta demande</h3><label>Date du ban<input type="date" name="date_ban" required maxlength="100"></label><label>Staff qui t’a banni<input type="text" name="staff" required maxlength="100"></label><label>Type de ban<select name="type"><option>Temporaire</option><option>Définitif</option></select></label><label>Raison du ban<textarea name="raison" rows="4" required maxlength="2000"></textarea></label><label>Qu’est-ce qui motive ton retour ?<textarea name="retour" rows="4" required maxlength="2000"></textarea></label><label>Pourquoi devrions-nous lever ta sanction ?<textarea name="confiance" rows="4" required maxlength="2000"></textarea></label><button>Envoyer ma demande</button><p id="retour" role="status"></p></form></div></div></main>
+<footer><div><a href="index.html" class="marque grand" aria-label="Accueil"></a></div>
+<div><h3>À propos</h3><p>Hallways SMP est un serveur Minecraft survie : équipes, caisses et économie.</p></div>
+<div><h3>Liens utiles</h3><a href="reglement.html">Règlement et sanctions</a><a href="cgu.html">Conditions d’utilisation</a><a href="confidentialite.html">Confidentialité</a><a href="recrutement.html">Recrutement</a></div>
+<div><h3>Nous rejoindre</h3><p>Java 1.21.4<br>91.197.6.16:26147</p></div>
+<div><h3>Rester en contact</h3><p><a href="https://discord.gg/cmh3sZFDpM">Rejoindre le Discord</a></p></div>
+<small>Site non affilié à Mojang ni à Microsoft.</small></footer>
+<p id="message" role="status"></p><script src="site.js"></script><script src="app.js"></script><script>function voir(d){$("#accueil").hidden=true;$("#espace").hidden=false;$("#qui").textContent="Connecté : "+d.nom;$("#suivi").replaceChildren();
+ d.demandes.forEach(x=>{const c=el("div","",$("#suivi"));c.className="carte";el("h3",new Date(x.cree_le).toLocaleDateString("fr-FR")+" · "+x.statut,c);el("p",x.reponse||"Pas encore de réponse.",c)});
+ $("#f").hidden=d.demandes.some(x=>x.statut==="En attente")}
+api("deban",null,"espace").then(voir).catch(()=>{});
+$("#f").onsubmit=async e=>{e.preventDefault();try{voir(await api("deban",Object.fromEntries(new FormData(e.target)),"espace"));e.target.reset()}catch(c){$("#retour").textContent=c===429?"Tu as déjà envoyé une demande récemment.":"Envoi impossible."}};</script></body></html>

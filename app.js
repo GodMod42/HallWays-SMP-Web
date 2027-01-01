@@ -1,5 +1,5 @@
-async function api(a, corps) {
-  const r = await fetch("/api/data?a=" + a, corps && { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corps) });
+async function api(a, corps, f = "data") {
+  const r = await fetch(`/api/${f}?a=` + a, corps && { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corps) });
   if (!r.ok) throw r.status;
   return r.json();
 }

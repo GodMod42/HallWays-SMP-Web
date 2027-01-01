@@ -19,13 +19,13 @@ aside .marque{width:100%;margin-bottom:1.5rem}aside button,aside a{background:no
 </style></head><body>
 <form id="co"><h2>Panel admin</h2><label>Mot de passe<input type="password" name="password" required></label><button>Se connecter</button><p id="retour" role="status"></p></form>
 <div id="panneau" hidden>
-<aside><span class="marque"></span><button data-v="accueil" class="on">Tableau de bord</button><button data-v="candidatures">Candidatures</button><button data-v="articles">Articles</button><a href="index.html">Voir le site</a><button id="sortir">Se déconnecter</button></aside>
+<aside><span class="marque"></span><button data-v="accueil" class="on">Tableau de bord</button><button data-v="candidatures">Candidatures</button><button data-v="articles">Articles</button><button data-v="debans">Débans</button><a href="index.html">Voir le site</a><button id="sortir">Se déconnecter</button></aside>
 <div class="contenu">
 <section id="v-accueil"><h2>Tableau de bord</h2><div class="cartes" id="chiffres"></div><h3>Joueurs sur 24 heures</h3><div id="g24"></div></section>
 <section id="v-candidatures" hidden><h2>Candidatures</h2><div class="filtres"><input id="q" placeholder="Chercher un nom ou un pseudo"><select id="fp"><option value="">Tous les postes</option><option>Développeur Java</option><option>Builder</option><option>UI/UX Designer</option><option>Conception Game Design</option><option>Staff IG</option></select><select id="fs"><option value="">Tous les statuts</option><option>En attente</option><option>Acceptée</option><option>Refusée</option></select></div>
 <div id="fiche" hidden></div><div class="scroll"><table><thead><tr><th>Date</th><th>Candidat</th><th>Poste</th><th>Statut</th></tr></thead><tbody id="lignes"></tbody></table></div></section>
 <section id="v-articles" hidden><h2>Articles</h2><form id="form-article"><h3 id="mode">Nouvel article</h3><label>Titre<input name="titre" required></label><label>Image (facultative)<input type="file" name="image" accept="image/*"></label><p>« ## » en début de ligne fait un titre, « - » fait une puce.</p><label>Texte<textarea name="contenu" rows="8" required></textarea></label><div class="actions"><button>Enregistrer</button><button type="reset" class="sombre">Annuler</button></div></form><div id="liste-a"></div></section>
-<p id="info" role="status"></p></div></div>
+<section id="v-debans" hidden><h2>Demandes de déban</h2><div id="liste-d"></div></section><p id="info" role="status"></p></div></div>
 <script src="app.js"></script>
 <script>
 let donnees, edition = null;
@@ -42,7 +42,22 @@ async function charger() {
   $("#chiffres").replaceChildren();
   [["Candidatures", c.length], ["En attente", c.filter(x => x.statut === "En attente").length], ["Acceptées", c.filter(x => x.statut === "Acceptée").length], ["Articles", donnees.articles.length]]
     .forEach(([nom, n]) => { const d = el("div", nom, $("#chiffres")); el("b", n, d); });
-  tableau(); articles();
+  tableau(); articles(); await debans();
+}
+async function debans() {
+  const liste = await api("debans", null, "espace"), z = $("#liste-d");
+  z.replaceChildren();
+  liste.forEach(x => {
+    const d = el("details", "", z); el("summary", `${x.discord} · ${x.statut} · ${date(x.cree_le)}`, d);
+    el("p", `ID Discord : ${x.discord_id}\nDate du ban : ${x.date_ban}\nStaff : ${x.staff}\nType : ${x.type}\nRaison : ${x.raison}\nRetour : ${x.retour}\nConfiance : ${x.confiance}`, d);
+    const t = el("textarea", x.reponse || "", d); t.rows = 3; t.placeholder = "Ta réponse";
+    const a = el("div", "", d); a.className = "actions";
+    ["En attente", "Acceptée", "Refusée"].forEach(s => bouton(s, a, async () => {
+      const r = await api("repondre", { id: x.id, statut: s, reponse: t.value }, "espace");
+      await debans(); info(r.envoye ? "Réponse enregistrée et envoyée en MP." : "Réponse enregistrée, visible sur le site.");
+    }, s === x.statut ? "" : "sombre"));
+    bouton("Supprimer", a, async () => { if (confirm("Supprimer cette demande ?")) { await api("effacer", { id: x.id }, "espace"); await debans(); } }, "sombre");
+  });
 }
 function tableau() {
   const q = $("#q").value.toLowerCase(), poste = $("#fp").value, statut = $("#fs").value;
@@ -91,7 +106,7 @@ $("#form-article").onsubmit = async e => {
 };
 document.querySelectorAll("[data-v]").forEach(b => b.onclick = () => {
   document.querySelectorAll("[data-v]").forEach(x => x.classList.toggle("on", x === b));
-  ["accueil", "candidatures", "articles"].forEach(v => $("#v-" + v).hidden = v !== b.dataset.v);
+  ["accueil", "candidatures", "articles", "debans"].forEach(v => $("#v-" + v).hidden = v !== b.dataset.v);
   info("");
 });
 ["#q", "#fp", "#fs"].forEach(s => $(s).oninput = tableau);
